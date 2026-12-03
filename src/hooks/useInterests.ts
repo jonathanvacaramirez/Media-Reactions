@@ -65,11 +65,12 @@ export const useInterests = () => {
       }
       console.log(Array.isArray(interestsData?.[0]?.media_categories));
 
-      //const newInterestData = interestsData.map((mediaCategory) => ({
-      //mediaCategory.media_categories
-      //}));
+      const newInterestData = interestsData.map((mediaCategory) => ({
+        id: mediaCategory.media_categories.id,
+        name: mediaCategory.media_categories.name,
+      }));
 
-      //setUserInterests(newInterestData);
+      setUserInterests(newInterestData);
     } catch (error) {
       console.error("Error while fetching personal interests:", error);
     } finally {

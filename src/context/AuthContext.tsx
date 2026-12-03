@@ -3,12 +3,12 @@ import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 export interface User {
   id: string;
-  name: string;
+  name: string | null;
   email: string;
-  username: string;
-  profileImage?: string;
-  onboardingCompleted?: boolean;
-  bio?: string;
+  username: string | null;
+  profileImage: string | null;
+  onboardingCompleted: boolean;
+  bio: string | null;
 }
 
 interface AuthContextType {

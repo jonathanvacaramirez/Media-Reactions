@@ -5,20 +5,20 @@ import { useEffect, useState } from "react";
 
 export interface PostUser {
   id: string;
-  name: string;
-  username: string;
-  profile_image_url?: string;
+  name: string | null;
+  username: string | null;
+  profile_image_url: string | null;
 }
 
 export interface Post {
   id: string;
   user_id: string;
   image_url: string;
-  description?: string;
+  description: string | null;
   created_at: string;
   expires_at: string;
   is_active: boolean;
-  profiles?: PostUser;
+  profiles: PostUser;
 }
 
 export const usePosts = () => {
