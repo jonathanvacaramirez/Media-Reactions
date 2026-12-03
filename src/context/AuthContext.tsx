@@ -8,6 +8,7 @@ export interface User {
   username: string;
   profileImage?: string;
   onboardingCompleted?: boolean;
+  bio?: string;
 }
 
 interface AuthContextType {
@@ -87,6 +88,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         email: authUser.data.user.email || "",
         profileImage: data.profile_image_url,
         onboardingCompleted: data.onboarding_completed,
+        bio: data.bio,
       };
     } catch (error) {
       console.error("Error in fetchUserProfile", error);
@@ -134,6 +136,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         updateData.onboarding_completed = userData.onboardingCompleted;
       if (userData.profileImage != undefined)
         updateData.profile_image_url = userData.profileImage;
+      if (userData.bio != undefined) updateData.bio = userData.bio;
 
       const { error, data } = await supabase
         .from("profiles")
