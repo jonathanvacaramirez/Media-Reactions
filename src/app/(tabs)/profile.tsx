@@ -6,26 +6,28 @@ import {
   TouchableOpacity,
   ScrollView,
   Alert,
-  Modal,
-  TextInput,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { uploadProfileImage } from "@/lib/supabase/storage";
 import { useState } from "react";
-import { truncateSync } from "node:fs";
-import { sign } from "node:crypto";
 import { useRouter } from "expo-router";
+import EditProfileModal from "@/components/modals/profile_modals/editProfileModal";
+
+type ProfileModal =
+  | "editProfile"
+  | "notifications"
+  | "privacy"
+  | "helpSupport"
+  | "termsOfService"
+  | "privacyPolicy"
+  | null;
 
 export default function Profile() {
   const { user, updateUser, signOut } = useAuth();
   const [isUpdating, setIsUpdating] = useState(false);
-  const [showPreview, setShowPreview] = useState(false);
-  const [fullname, setFullname] = useState<string>("");
-  const [username, setUsername] = useState<string>("");
-  const [bio, setBio] = useState<string>("");
-
+  const [activeModal, setActiveModal] = useState<ProfileModal>(null);
   const router = useRouter();
 
   const handleUpdateProfileImage = async () => {
@@ -85,30 +87,8 @@ export default function Profile() {
     ]);
   };
 
-  const handleProfileEdit = async () => {
-    const newUserInfo = {
-      name: user?.name,
-      username: user?.username,
-      bio: user?.bio,
-    };
-
-    if (fullname != "") {
-      newUserInfo.name = fullname;
-    }
-
-    if (username != "") {
-      newUserInfo.username = username;
-    }
-    if (bio != "") {
-      newUserInfo.bio = bio;
-    }
-
-    await updateUser(newUserInfo);
-
-    setShowPreview(false);
-    setFullname("");
-    setUsername("");
-    setBio("");
+  const closeModal = () => {
+    setActiveModal(null);
   };
 
   return (
@@ -149,67 +129,14 @@ export default function Profile() {
 
         <View style={styles.section}>
           <Text style={styles.settingItem}>Account</Text>
-          <Modal visible={showPreview} transparent animationType="fade">
-            <View style={styles.modalContainer}>
-              <View style={styles.modalContent}>
-                <Text style={styles.modalTitle}>Edit Profile Info</Text>
-                <TextInput
-                  style={styles.nameInput}
-                  placeholder="Full Name"
-                  placeholderTextColor="#998"
-                  value={fullname}
-                  onChangeText={setFullname}
-                  multiline
-                  maxLength={50}
-                  textAlignVertical="top"
-                />
-                <TextInput
-                  style={styles.nameInput}
-                  placeholder="Username"
-                  placeholderTextColor="#998"
-                  value={username}
-                  onChangeText={setUsername}
-                  multiline
-                  maxLength={50}
-                  textAlignVertical="top"
-                />
-                <TextInput
-                  style={styles.bioInput}
-                  placeholder="Bio"
-                  placeholderTextColor="#998"
-                  value={bio}
-                  onChangeText={setBio}
-                  multiline
-                  maxLength={200}
-                  textAlignVertical="top"
-                />
-                <View style={styles.modalButtons}>
-                  <TouchableOpacity
-                    style={[styles.modalButton, styles.cancelButton]}
-                    onPress={() => {
-                      setShowPreview(false);
-                      setFullname("");
-                      setUsername("");
-                    }}
-                  >
-                    <Text style={styles.cancelButtonText}>Cancel</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[styles.modalButton, styles.postButton]}
-                    onPress={handleProfileEdit}
-                    //disabled={isUploading}
-                  >
-                    <Text style={styles.updateButtonText}>Update</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            </View>
-          </Modal>
-          //////////////
+          {/* Edit profile modal */}
+          {activeModal === "editProfile" && (
+            <EditProfileModal visible={true} onClose={closeModal} />
+          )}
           <TouchableOpacity
             style={styles.settingItem}
             onPress={() => {
-              setShowPreview(true);
+              setActiveModal("editProfile");
             }}
           >
             <Text style={styles.settingLabel}>Edit Profile</Text>
@@ -324,12 +251,6 @@ const styles = StyleSheet.create({
   section: {
     marginBottom: 32,
   },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: "600",
-    marginBottom: 16,
-    color: "#000",
-  },
   settingItem: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -357,93 +278,9 @@ const styles = StyleSheet.create({
     color: "#000",
     fontWeight: "500",
   },
-  deleteButton: {
-    backgroundColor: "#fff",
-    borderWidth: 1,
-    borderColor: "#ff3b30",
-  },
   deleteText: {
     fontSize: 16,
     color: "#ff3b30",
     fontWeight: "500",
-  },
-
-  modalContainer: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.8)",
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 24,
-  },
-  modalContent: {
-    backgroundColor: "#fff",
-    borderRadius: 16,
-    padding: 24,
-    width: "100%",
-    maxWidth: 400,
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: "bold",
-    marginBottom: 16,
-    textAlign: "center",
-  },
-  previewImage: {
-    width: "100%",
-    aspectRatio: 1,
-    borderRadius: 12,
-    marginBottom: 16,
-  },
-  modalButtons: {
-    flexDirection: "row",
-    gap: 12,
-  },
-  modalButton: {
-    flex: 1,
-    padding: 16,
-    borderRadius: 12,
-    alignItems: "center",
-  },
-  cancelButton: {
-    backgroundColor: "#f5f5f5",
-  },
-  cancelButtonText: {
-    color: "#000",
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  postButton: {
-    backgroundColor: "#000",
-  },
-  nameInput: {
-    width: "100%",
-    minHeight: 40,
-    maxHeight: 80,
-    backgroundColor: "#f5f5f5",
-    borderRadius: 12,
-    padding: 12,
-    fontSize: 16,
-    marginBottom: 24,
-    borderWidth: 1,
-    borderColor: "#e0e0e0",
-    color: "#000",
-  },
-  bioInput: {
-    width: "100%",
-    minHeight: 80,
-    maxHeight: 120,
-    backgroundColor: "#f5f5f5",
-    borderRadius: 12,
-    padding: 12,
-    fontSize: 16,
-    marginBottom: 24,
-    borderWidth: 1,
-    borderColor: "#e0e0e0",
-    color: "#000",
-  },
-  updateButtonText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "600",
   },
 });
