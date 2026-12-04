@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase/client";
 import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
+import type { Database } from "@/lib/supabase/database.types";
 export interface User {
   id: string;
   name: string | null;
@@ -125,18 +126,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const updateUser = async (userData: Partial<User>) => {
-    if (!user) return;
+    if (!user) {
+      throw new Error("Cannot update profile without an authenticated user.");
+    }
 
     try {
-      const updateData: any = {};
-      if (userData.name != undefined) updateData.name = userData.name;
-      if (userData.username != undefined)
+      const updateData: Database["public"]["Tables"]["profiles"]["Update"] = {};
+      if (userData.name !== undefined) updateData.name = userData.name;
+      if (userData.username !== undefined)
         updateData.username = userData.username;
-      if (userData.onboardingCompleted != undefined)
+      if (userData.onboardingCompleted !== undefined)
         updateData.onboarding_completed = userData.onboardingCompleted;
-      if (userData.profileImage != undefined)
+      if (userData.profileImage !== undefined)
         updateData.profile_image_url = userData.profileImage;
-      if (userData.bio != undefined) updateData.bio = userData.bio;
+      if (userData.bio !== undefined) updateData.bio = userData.bio;
 
       const { error, data } = await supabase
         .from("profiles")
@@ -149,10 +152,24 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         throw error;
       }
 
-      if (data) {
-        const profile = await fetchUserProfile(data.id);
-        setUser(profile);
+      if (!data) {
+        throw new Error("No updated profile data returned.");
       }
+
+      setUser((previousUser) => {
+        if (!previousUser || previousUser.id !== data.id) {
+          return previousUser;
+        }
+        return {
+          id: data.id,
+          name: data.name,
+          username: data.username,
+          email: previousUser.email,
+          profileImage: data.profile_image_url,
+          onboardingCompleted: data.onboarding_completed,
+          bio: data.bio,
+        };
+      });
     } catch (error) {
       console.error("Error updating user:", error);
       throw error;
