@@ -14,6 +14,7 @@ import { uploadProfileImage } from "@/lib/supabase/storage";
 import { useState } from "react";
 import { useRouter } from "expo-router";
 import EditProfileModal from "@/components/modals/profile_modals/editProfileModal";
+import NotificationsModal from "@/components/modals/profile_modals/notificationsModal";
 
 type ProfileModal =
   | "editProfile"
@@ -142,7 +143,18 @@ export default function Profile() {
             <Text style={styles.settingLabel}>Edit Profile</Text>
             <Text style={styles.settingValue}>→</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.settingItem}>
+
+          {/* Notifications modal */}
+          {activeModal === "notifications" && (
+            <NotificationsModal visible={true} onClose={closeModal} />
+          )}
+
+          <TouchableOpacity
+            style={styles.settingItem}
+            onPress={() => {
+              setActiveModal("notifications");
+            }}
+          >
             <Text style={styles.settingLabel}>Notifications</Text>
             <Text style={styles.settingValue}>→</Text>
           </TouchableOpacity>
